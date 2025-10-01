@@ -254,36 +254,13 @@
             font-size: 1.1rem;
         }
 
-        .quantity-selector {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-
-        .quantity-btn {
-            background-color: #eee;
-            border: none;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .quantity-display {
-            margin: 0 10px;
-            font-weight: bold;
-        }
-
+        /* === ALTERAÇÃO: REMOVIDO QUANTITY-SELECTOR DO CARD === */
         .add-to-cart {
             background-color: var(--primary-color);
             color: white;
             border: none;
             border-radius: 5px;
-            padding: 8px 12px;
+            padding: 10px 12px;
             width: 100%;
             cursor: pointer;
             transition: background-color 0.3s;
@@ -831,6 +808,53 @@
             margin-bottom: 20px;
         }
 
+        /* === ALTERAÇÃO: QUANTITY SELECTOR NO POPUP === */
+        .popup-quantity {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .popup-quantity-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .quantity-btn {
+            background-color: #eee;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .quantity-display {
+            margin: 0 15px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            min-width: 30px;
+            text-align: center;
+        }
+
         .popup-actions {
             display: flex;
             gap: 10px;
@@ -1192,7 +1216,7 @@
     <div class="header">
         <div class="logo-container">
             <!-- ALTERE A LOGO AQUI -->
-            <img src="https://res.cloudinary.com/dnluplt44/image/upload/v1759255482/ChatGPT_Image_30_de_set._de_2025_15_00_30_z2wnfc.png" alt="Logo da Pizzaria" class="logo">
+            <img src="https://res.cloudinary.com/dnluplt44/image/upload/v1759255482/ChatGPT_Image_30_de_set._de_2025_15_00_30_z2wnfc.png" class="logo">
         </div>
         
         <div class="menu-toggle">
@@ -1265,6 +1289,20 @@
                 <h2 class="popup-name"></h2>
                 <p class="popup-description"></p>
                 <div class="popup-price"></div>
+                
+                <!-- NOVO: Seletor de quantidade no popup -->
+                <div class="popup-quantity">
+                    <div class="popup-quantity-title">
+                        <i class="fas fa-shopping-cart"></i>
+                        Quantidade:
+                    </div>
+                    <div class="quantity-selector">
+                        <button class="quantity-btn minus">-</button>
+                        <span class="quantity-display">1</span>
+                        <button class="quantity-btn plus">+</button>
+                    </div>
+                </div>
+                
                 <!-- Formulário de seleção de sabores será inserido aqui dinamicamente -->
                 <div id="flavor-selection-container"></div>
                 <!-- Formulário de seleção de combos será inserido aqui dinamicamente -->
@@ -1331,6 +1369,11 @@
                             <div class="type-checkbox">
                                 <input type="checkbox" id="product-type-combo" value="combo">
                                 <label for="product-type-combo">Combo (Múltiplas categorias)</label>
+                            </div>
+                            <!-- NOVO: Checkbox para exibir na seção de combos -->
+                            <div class="type-checkbox">
+                                <input type="checkbox" id="show-in-combo-section" value="showInComboSection">
+                                <label for="show-in-combo-section">Exibir na Seção de Combos</label>
                             </div>
                         </div>
                     </div>
@@ -1509,6 +1552,7 @@
         let currentEditingProductId = null;
         let selectedFlavors = []; // Array para armazenar os sabores selecionados
         let selectedComboItems = {}; // Objeto para armazenar os itens do combo selecionados
+        let currentPopupProductId = null; // ID do produto atualmente aberto no popup
 
         // ===== ELEMENTOS DO DOM =====
         const categoriesSidebar = document.querySelector('.categories-sidebar');
@@ -1538,6 +1582,7 @@
         const productTypeNormal = document.getElementById('product-type-normal');
         const productTypeSpecial = document.getElementById('product-type-special');
         const productTypeCombo = document.getElementById('product-type-combo');
+        const showInComboSection = document.getElementById('show-in-combo-section');
         const flavorCategorySelect = document.getElementById('flavor-category');
         const maxFlavorsSelect = document.getElementById('max-flavors');
         const specialProductConfig = document.getElementById('special-product-config');
@@ -1564,6 +1609,9 @@
         const popupPrice = document.querySelector('.popup-price');
         const popupBackBtn = document.querySelector('.popup-back-btn');
         const popupAddBtn = document.querySelector('.popup-add-btn');
+        const popupMinusBtn = document.querySelector('.popup-quantity .minus');
+        const popupPlusBtn = document.querySelector('.popup-quantity .plus');
+        const popupQuantityDisplay = document.querySelector('.popup-quantity .quantity-display');
 
         // ===== FUNÇÕES DO FIREBASE =====
         
@@ -1831,6 +1879,13 @@
                         </div>`;
                 }
                 
+                if (product.showInComboSection) {
+                    specialInfo += `
+                        <div style="font-size: 0.8rem; color: var(--info-color); margin-top: 5px;">
+                            <i class="fas fa-eye"></i> Exibir na seção de combos
+                        </div>`;
+                }
+                
                 productItem.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <img src="${product.image}" alt="${product.name}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 5px;">
@@ -1879,6 +1934,7 @@
             productTypeNormal.checked = !product.isSpecial && !product.isCombo;
             productTypeSpecial.checked = product.isSpecial || false;
             productTypeCombo.checked = product.isCombo || false;
+            showInComboSection.checked = product.showInComboSection || false;
             
             document.getElementById('flavor-category').value = product.flavorCategory || '';
             document.getElementById('max-flavors').value = product.maxFlavors || '2';
@@ -1931,6 +1987,7 @@
             productTypeNormal.checked = true;
             productTypeSpecial.checked = false;
             productTypeCombo.checked = false;
+            showInComboSection.checked = false;
         }
 
         // Criar formulário de seleção de sabores
@@ -2065,6 +2122,11 @@
             const comboProducts = products.filter(product => product.isCombo && !product.isSpecial);
             const specialComboProducts = products.filter(product => product.isSpecial && product.isCombo);
             
+            // Produtos que devem aparecer na seção de combos (incluindo os que não são combos mas têm a flag)
+            const productsForComboSection = products.filter(product => 
+                product.showInComboSection && !product.isCombo && !product.isSpecial
+            );
+            
             const productsByCategory = {};
             
             // Produtos normais por categoria
@@ -2099,12 +2161,12 @@
                 }
                 
                 // Mostrar combos em uma seção separada
-                if (comboProducts.length > 0) {
+                if (comboProducts.length > 0 || productsForComboSection.length > 0) {
                     const comboSection = document.createElement('div');
                     comboSection.className = 'combo-products-section';
                     comboSection.innerHTML = `
                         <h2 class="combo-section-title">
-                            <i class="fas fa-box"></i> Combos (Bordas e Refri)
+                            <i class="fas fa-box"></i> Combos e Ofertas
                         </h2>
                         <div class="products-grid" id="combo-products-grid">
                             <!-- Combos serão adicionados aqui -->
@@ -2113,7 +2175,14 @@
                     mainContent.appendChild(comboSection);
                     
                     const comboGrid = document.getElementById('combo-products-grid');
+                    
+                    // Adicionar produtos que são combos
                     comboProducts.forEach(product => {
+                        comboGrid.appendChild(createProductCard(product));
+                    });
+                    
+                    // Adicionar produtos que não são combos mas devem aparecer na seção
+                    productsForComboSection.forEach(product => {
                         comboGrid.appendChild(createProductCard(product));
                     });
                 }
@@ -2195,6 +2264,8 @@
                 badge = '<div class="special-product-badge">Multi-sabores</div>';
             } else if (product.isCombo) {
                 badge = '<div class="combo-product-badge">Combo</div>';
+            } else if (product.showInComboSection) {
+                badge = '<div class="combo-product-badge">Oferta</div>';
             }
             
             card.innerHTML = `
@@ -2204,44 +2275,13 @@
                     <div class="product-name">${product.name}</div>
                     <div class="product-description">${product.description}</div>
                     <div class="product-price">R$ ${product.price.toFixed(2)}</div>
-                    <div class="quantity-selector">
-                        <button class="quantity-btn minus" data-id="${product.id}">-</button>
-                        <span class="quantity-display" data-id="${product.id}">${productQuantities[product.id] || 1}</span>
-                        <button class="quantity-btn plus" data-id="${product.id}">+</button>
-                    </div>
-                    <button class="add-to-cart" data-id="${product.id}" data-name="${product.name}" data-price="${product.price}">Adicionar ao Carrinho</button>
+                    <button class="add-to-cart" data-id="${product.id}" data-name="${product.name}" data-price="${product.price}">Pedir</button>
                 </div>
             `;
             
-            const minusBtn = card.querySelector('.quantity-btn.minus');
-            const plusBtn = card.querySelector('.quantity-btn.plus');
-            const quantityDisplay = card.querySelector('.quantity-display');
-            
-            minusBtn.addEventListener('click', () => {
-                if (productQuantities[product.id] > 1) {
-                    productQuantities[product.id]--;
-                    quantityDisplay.textContent = productQuantities[product.id];
-                }
-            });
-            
-            plusBtn.addEventListener('click', () => {
-                productQuantities[product.id]++;
-                quantityDisplay.textContent = productQuantities[product.id];
-            });
-            
             const addButton = card.querySelector('.add-to-cart');
             addButton.addEventListener('click', () => {
-                const quantity = productQuantities[product.id];
-                addToCart(product.id, product.name, product.price, quantity);
-                
-                productQuantities[product.id] = 1;
-                quantityDisplay.textContent = '1';
-                
-                const originalText = addButton.textContent;
-                addButton.textContent = 'Adicionado!';
-                setTimeout(() => {
-                    addButton.textContent = originalText;
-                }, 1000);
+                openProductPopup(product);
             });
             
             // Adicionar evento de clique na imagem para abrir o popup
@@ -2260,6 +2300,10 @@
             popupName.textContent = product.name;
             popupDescription.textContent = product.description;
             popupPrice.textContent = `R$ ${product.price.toFixed(2)}`;
+            
+            // Resetar quantidade para 1
+            popupQuantityDisplay.textContent = '1';
+            currentPopupProductId = product.id;
             
             // Limpar seleção anterior
             selectedFlavors = [];
@@ -2308,7 +2352,7 @@
             
             // Configurar botão de adicionar ao carrinho no popup
             popupAddBtn.onclick = () => {
-                const quantity = productQuantities[product.id] || 1;
+                const quantity = parseInt(popupQuantityDisplay.textContent);
                 
                 // Verificar se é um produto especial e se todos os sabores foram selecionados
                 if (product.isSpecial) {
@@ -2350,8 +2394,6 @@
                     selectedComboItems
                 );
                 
-                productQuantities[product.id] = 1;
-                
                 // Feedback visual
                 const originalText = popupAddBtn.textContent;
                 popupAddBtn.textContent = 'Adicionado!';
@@ -2366,6 +2408,7 @@
         // Fechar popup do produto
         function closeProductPopup() {
             productPopup.classList.remove('open');
+            currentPopupProductId = null;
         }
         
         // Filtrar produtos por categoria
@@ -2405,6 +2448,7 @@
             
             cart.push(cartItem);
             updateCart();
+            closeProductPopup();
         }
 
         // Remover produto do carrinho
@@ -2737,7 +2781,8 @@
                 category: document.getElementById('product-category').value,
                 image: document.getElementById('product-image').value,
                 isSpecial: productTypeSpecial.checked,
-                isCombo: productTypeCombo.checked
+                isCombo: productTypeCombo.checked,
+                showInComboSection: showInComboSection.checked
             };
             
             // Adicionar configurações de produto especial se for o caso
@@ -2779,6 +2824,21 @@
         // Fechar popup do produto
         popupClose.addEventListener('click', closeProductPopup);
         popupBackBtn.addEventListener('click', closeProductPopup);
+
+        // Controles de quantidade no popup
+        popupMinusBtn.addEventListener('click', () => {
+            let quantity = parseInt(popupQuantityDisplay.textContent);
+            if (quantity > 1) {
+                quantity--;
+                popupQuantityDisplay.textContent = quantity;
+            }
+        });
+
+        popupPlusBtn.addEventListener('click', () => {
+            let quantity = parseInt(popupQuantityDisplay.textContent);
+            quantity++;
+            popupQuantityDisplay.textContent = quantity;
+        });
 
         // Fechar modais ao clicar no overlay
         overlay.addEventListener('click', () => {
