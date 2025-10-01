@@ -2122,9 +2122,9 @@
             const comboProducts = products.filter(product => product.isCombo && !product.isSpecial);
             const specialComboProducts = products.filter(product => product.isSpecial && product.isCombo);
             
-            // Produtos que devem aparecer na seção de combos (incluindo os que não são combos mas têm a flag)
+            // Produtos que devem aparecer na seção de combos (apenas os que o admin escolheu)
             const productsForComboSection = products.filter(product => 
-                product.showInComboSection && !product.isCombo && !product.isSpecial
+                product.showInComboSection
             );
             
             const productsByCategory = {};
@@ -2160,13 +2160,13 @@
                     });
                 }
                 
-                // Mostrar combos em uma seção separada
-                if (comboProducts.length > 0 || productsForComboSection.length > 0) {
+                // Mostrar combos em uma seção separada (APENAS os que o admin escolheu)
+                if (productsForComboSection.length > 0) {
                     const comboSection = document.createElement('div');
                     comboSection.className = 'combo-products-section';
                     comboSection.innerHTML = `
                         <h2 class="combo-section-title">
-                            <i class="fas fa-box"></i> Combos e Ofertas
+                            <i class="fas fa-box"></i> Combos
                         </h2>
                         <div class="products-grid" id="combo-products-grid">
                             <!-- Combos serão adicionados aqui -->
@@ -2176,12 +2176,7 @@
                     
                     const comboGrid = document.getElementById('combo-products-grid');
                     
-                    // Adicionar produtos que são combos
-                    comboProducts.forEach(product => {
-                        comboGrid.appendChild(createProductCard(product));
-                    });
-                    
-                    // Adicionar produtos que não são combos mas devem aparecer na seção
+                    // Adicionar produtos que o admin escolheu para aparecer na seção de combos
                     productsForComboSection.forEach(product => {
                         comboGrid.appendChild(createProductCard(product));
                     });
@@ -2265,7 +2260,7 @@
             } else if (product.isCombo) {
                 badge = '<div class="combo-product-badge">Combo</div>';
             } else if (product.showInComboSection) {
-                badge = '<div class="combo-product-badge">Oferta</div>';
+                badge = '<div class="combo-product-badge">Combo</div>';
             }
             
             card.innerHTML = `
